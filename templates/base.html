@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Кондитерская{% endblock %}</title>
+  <meta name="theme-color" content="#D6336C">
+  <link rel="manifest" href="{{ url_for('manifest') }}">
+  <link rel="apple-touch-icon" href="{{ url_for('static', filename='icon-192.png') }}">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Nunito+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <script>
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", function () {
+        navigator.serviceWorker.register("/sw.js").catch(function () {});
+      });
+    }
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="{{ url_for('index') }}">
+      <span class="brand-mark">◗</span> Saltanat <span class="brand-sub">торты</span>
+    </a>
+    {% if current_user %}
+    <nav class="nav">
+      <a href="{{ url_for('index') }}" class="{{ 'active' if request.endpoint == 'index' }}">Главная</a>
+      <a href="{{ url_for('orders') }}" class="{{ 'active' if request.endpoint in ('orders', 'order_detail', 'new_order') }}">Заказы</a>
+      {% if raffle_enabled %}
+      <a href="{{ url_for('raffle') }}" class="{{ 'active' if request.endpoint == 'raffle' }}">Розыгрыш</a>
+      <a href="{{ url_for('history') }}" class="{{ 'active' if request.endpoint == 'history' }}">История</a>
+      {% endif %}
+      {% if is_admin %}
+      <a href="{{ url_for('payroll') }}" class="{{ 'active' if request.endpoint == 'payroll' }}">Зарплата</a>
+      <a href="{{ url_for('users') }}" class="{{ 'active' if request.endpoint == 'users' }}">Пользователи</a>
+      {% endif %}
+      <span class="nav-user">{{ current_user }}<span class="nav-role">{{ 'админ' if is_admin else 'сотрудник' }}</span></span>
+      <a href="{{ url_for('logout') }}" class="nav-logout">Выйти</a>
+    </nav>
+    {% endif %}
+  </header>
+
+  <main class="wrap">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <div class="flashes">
+          {% for category, msg in messages %}
+            <div class="flash flash-{{ category }}">{{ msg }}</div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>

@@ -1,0 +1,5 @@
+sltn
+__pycache__/
+flaskr/__pycache__/
+.flaskenv
+.flask_secret

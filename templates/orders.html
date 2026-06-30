@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block title %}Заказы — Saltanat{% endblock %}
+
+{% set status_class = {"Думает": "status-think", "В работе": "status-work", "Процесс": "status-proc", "Завершён": "status-done", "Отказ": "status-cancel"} %}
+
+{% block content %}
+<div class="page-head page-head-row">
+  <div>
+    <h1>Заказы</h1>
+    <p class="muted">
+      {{ orders|length }}
+      {%- if q %} по запросу «{{ q }}»
+      {%- elif source %} из источника «{{ source }}»
+      {%- elif due_only %} с остатком к оплате
+      {%- elif active_status %} в статусе «{{ active_status }}»
+      {%- else %} всего{% endif %}
+    </p>
+  </div>
+  <div class="head-actions">
+    <a href="{{ url_for('export_orders') }}" class="btn btn-soft">В Excel</a>
+    <a href="{{ url_for('new_order') }}" class="btn btn-primary">+ Новый заказ</a>
+  </div>
+</div>
+
+<form method="get" action="{{ url_for('orders') }}" class="search-form">
+  {% if active_status %}<input type="hidden" name="status" value="{{ active_status }}">{% endif %}
+  <input type="text" name="q" value="{{ q }}" placeholder="Поиск по имени, телефону или ресторану…" class="search-input">
+  <button type="submit" class="btn btn-soft">Найти</button>
+  {% if q %}<a href="{{ url_for('orders', status=active_status) }}" class="btn btn-ghost">Сброс</a>{% endif %}
+</form>
+
+<div class="filters">
+  <a href="{{ url_for('orders', q=q) }}" class="chip {{ 'chip-on' if not active_status and not due_only and not source }}">Все</a>
+  {% for st in statuses %}
+  <a href="{{ url_for('orders', status=st, q=q) }}" class="chip {{ 'chip-on' if active_status == st }}">{{ st }}</a>
+  {% endfor %}
+  <a href="{{ url_for('orders', status=active_status, q=q, due=1) }}" class="chip chip-due {{ 'chip-on' if due_only }}">💰 С остатком</a>
+  {% if source %}
+  <a href="{{ url_for('orders') }}" class="chip chip-on">✕ источник: {{ source }}</a>
+  {% endif %}
+</div>
+
+{% if orders %}
+<section class="card">
+  <table class="clients orders-table">
+    <thead>
+      <tr>
+        <th>Клиент</th>
+        <th>Дата свадьбы</th>
+        <th>Площадка</th>
+        <th>Бюджет</th>
+        <th>Остаток</th>
+        <th>Статус</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for o in orders %}
+      <tr class="clickable" data-href="{{ url_for('order_detail', order_id=o.id) }}">
+        <td class="name">{{ o.client }}{% if photo_counts.get(o.id) %} <span class="photo-badge" title="фото: {{ photo_counts.get(o.id) }}">📷 {{ photo_counts.get(o.id) }}</span>{% endif %}</td>
+        <td class="muted nowrap">{{ o.wedding_date or "—" }}</td>
+        <td class="muted">{{ o.venue or "—" }}</td>
+        <td class="amount nowrap">{{ "%.0f"|format(o.budget) if o.budget else "—" }}</td>
+        <td class="nowrap {{ 'due' if o.balance > 0 else 'muted' }}">{{ "%.0f"|format(o.balance) if o.balance else "—" }}</td>
+        <td><span class="status {{ status_class.get(o.status, '') }}">{{ o.status }}</span></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% else %}
+<section class="card empty">
+  {% if q %}По запросу «{{ q }}» ничего не нашлось. Попробуй иначе или <a href="{{ url_for('orders') }}" class="link-accent">сбрось поиск</a>.
+  {% else %}Заказов тут нет. Нажми «+ Новый заказ», чтобы добавить первый.{% endif %}
+</section>
+{% endif %}
+
+<script>
+  document.querySelectorAll('tr.clickable').forEach(function (row) {
+    row.addEventListener('click', function () {
+      window.location = row.dataset.href;
+    });
+  });
+</script>
+{% endblock %}

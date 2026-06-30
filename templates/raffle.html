@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}Розыгрыш — Saltanat{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <h1>Розыгрыш</h1>
+  <p class="muted">Выбираем победителя среди заказов честно и с протоколом</p>
+</div>
+
+<section class="card">
+  <form method="post" action="{{ url_for('raffle') }}" class="raffle-form">
+    <div class="grid-2">
+      <label>Название<input type="text" name="title" placeholder="Торт месяца" required></label>
+      <label>Приз<input type="text" name="prize" placeholder="Скидка / тортик"></label>
+    </div>
+    <label>Минимальный бюджет заказа для участия, с
+      <input type="text" name="min_budget" value="0" inputmode="decimal">
+      <span class="hint">0 — участвуют все заказы</span>
+    </label>
+    <label class="check">
+      <input type="checkbox" name="weighted">
+      Учитывать сумму заказа — чем дороже заказ, тем выше шанс
+    </label>
+    <label class="check">
+      <input type="checkbox" name="exclude">
+      Исключить тех, кто уже когда-то выигрывал
+    </label>
+    <button type="submit" class="btn btn-primary btn-big">Разыграть</button>
+  </form>
+</section>
+
+{% if winner %}
+<section class="card winner-card">
+  <div class="winner-label">Победитель</div>
+  <div class="winner-name">{{ winner.client }}</div>
+  <div class="winner-meta">из {{ participants|length }} участников</div>
+</section>
+{% endif %}
+{% endblock %}

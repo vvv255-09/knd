@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Регистрация — Saltanat{% endblock %}
+
+{% block content %}
+<div class="auth-wrap">
+  <section class="card auth-card">
+    <h1 class="auth-title">Регистрация</h1>
+    <form method="post" class="auth-form">
+      <label>Логин<input type="text" name="username" autofocus required>
+        <span class="hint">минимум 3 символа</span>
+      </label>
+      <label>Пароль<input type="password" name="password" required>
+        <span class="hint">минимум 6 символов</span>
+      </label>
+      <label>Повтори пароль<input type="password" name="password2" required></label>
+      <button type="submit" class="btn btn-primary btn-big">Создать аккаунт</button>
+    </form>
+    <p class="auth-foot">Уже есть аккаунт? <a href="{{ url_for('login') }}" class="link-accent">Войти</a></p>
+  </section>
+</div>
+{% endblock %}

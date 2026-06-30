@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}{{ order.client if mode == 'edit' else 'Новый заказ' }} — Saltanat{% endblock %}
+
+{% set status_class = {"Думает": "status-think", "В работе": "status-work", "Процесс": "status-proc", "Завершён": "status-done"} %}
+
+{% block content %}
+<div class="page-head page-head-row">
+  <div>
+    <a href="{{ url_for('order_detail', order_id=order.id) if mode == 'edit' else url_for('orders') }}" class="back">← {{ 'к заказу' if mode == 'edit' else 'к заказам' }}</a>
+    <h1>{{ order.client if mode == 'edit' else 'Новый заказ' }}</h1>
+    {% if mode == 'edit' and order.status %}
+      <span class="status {{ status_class.get(order.status, '') }}">{{ order.status }}</span>
+    {% endif %}
+  </div>
+  {% if mode == 'edit' %}
+  <form method="post" action="{{ url_for('delete_order', order_id=order.id) }}"
+        onsubmit="return confirm('Удалить заказ «{{ order.client }}»?');">
+    <button class="btn btn-ghost">Удалить</button>
+  </form>
+  {% endif %}
+</div>
+
+<form method="post" class="order-form">
+  <section class="card">
+    <h2>Заказ</h2>
+    <div class="grid-2">
+      <label>Клиент<input type="text" name="client" value="{{ order.client or '' }}" required></label>
+      <label>Телефон<input type="text" name="phone" value="{{ order.phone or '' }}"></label>
+      <label>Дата свадьбы<input type="date" name="wedding_date" value="{{ order.wedding_date or '' }}"></label>
+      <label>Ресторан<input type="text" name="venue" value="{{ order.venue or '' }}"></label>
+      <label>Бюджет, с<input type="text" name="budget" inputmode="decimal" value="{{ '%.0f'|format(order.budget) if order.budget else '' }}"></label>
+      <label>Статус
+        <select name="status">
+          {% for st in statuses %}
+          <option value="{{ st }}" {{ 'selected' if order.status == st }}>{{ st }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label>Источник<input type="text" name="source" value="{{ order.source or '' }}"></label>
+    </div>
+    <label>Комментарий<input type="text" name="comment" value="{{ order.comment or '' }}"></label>
+  </section>
+
+  <section class="card">
+    <h2>Торт — техническая карта</h2>
+    <div class="grid-2">
+      <label>Дизайн<input type="text" name="design" value="{{ spec.design or '' }}"></label>
+      <label>Начинка<input type="text" name="filling" value="{{ spec.filling or '' }}"></label>
+      <label>Вес<input type="text" name="weight" value="{{ spec.weight or '' }}"></label>
+      <label>Ярусы<input type="text" name="tiers" value="{{ spec.tiers or '' }}"></label>
+      <label>Цвет<input type="text" name="color" value="{{ spec.color or '' }}"></label>
+      <label>Муляж<input type="text" name="dummy" value="{{ spec.dummy or '' }}"></label>
+    </div>
+    <label>Комментарий к торту<input type="text" name="spec_comment" value="{{ spec.comment or '' }}"></label>
+  </section>
+
+  <button type="submit" class="btn btn-primary btn-big">{{ 'Сохранить' if mode == 'edit' else 'Создать заказ' }}</button>
+</form>
+{% endblock %}

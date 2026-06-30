@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% block title %}Главная — Saltanat{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <h1>Сводка</h1>
+  <p class="muted">Как идут дела</p>
+</div>
+
+<section class="stats">
+  <div class="stat">
+    <div class="stat-num">{{ stats.orders }}</div>
+    <div class="stat-label">заказов</div>
+  </div>
+  <div class="stat">
+    <div class="stat-num">{{ "{:,.0f}".format(stats.budget).replace(",", " ") }} <span class="cur">с</span></div>
+    <div class="stat-label">сумма бюджетов</div>
+  </div>
+  <div class="stat">
+    <div class="stat-num">{{ "{:,.0f}".format(stats.outstanding).replace(",", " ") }} <span class="cur">с</span></div>
+    <div class="stat-label">остаток к оплате</div>
+  </div>
+  <div class="stat">
+    <div class="stat-num">{{ stats.active }}<span class="stat-sub"> / {{ stats.done }}</span></div>
+    <div class="stat-label">в работе / готово</div>
+  </div>
+</section>
+
+<div class="dash-cols">
+  <section class="card">
+    <h2>Ближайшие свадьбы <span class="muted-inline">— 30 дней</span></h2>
+    {% if weddings %}
+    <ul class="bday-list">
+      {% for w in weddings %}
+      <li>
+        <a class="top-name link" href="{{ url_for('order_detail', order_id=w.id) }}">{{ w.client }}</a>
+        <span class="bday-when">
+          {% if w.in_days == 0 %}🎂 сегодня!
+          {% elif w.in_days == 1 %}завтра
+          {% else %}через {{ w.in_days }} дн.{% endif %}
+        </span>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p class="muted">В ближайший месяц свадеб нет.</p>
+    {% endif %}
+  </section>
+
+  <section class="card">
+    <h2>Откуда клиенты</h2>
+    {% if sources %}
+    <ul class="bday-list">
+      {% for s in sources %}
+      <li><a class="top-name src-link" href="{{ url_for('orders', source=s.source) }}">{{ s.source }}</a><span class="top-sum">{{ s.n }}</span></li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p class="muted">Пока нет данных.</p>
+    {% endif %}
+  </section>
+</div>
+
+<section class="card">
+  <h2>Воронка заказов</h2>
+  <div class="funnel">
+    {% for st, n in statuses.items() %}
+    <a class="funnel-item" href="{{ url_for('orders', status=st) }}">
+      <span class="funnel-num">{{ n }}</span>
+      <span class="funnel-label">{{ st }}</span>
+    </a>
+    {% endfor %}
+  </div>
+</section>
+
+{% set rev_max = (revenue | map(attribute='total') | max) or 1 %}
+<section class="card">
+  <h2>Выручка по месяцам <span class="muted-inline">— по поступившим платежам</span></h2>
+  <div class="revchart">
+    {% for r in revenue %}
+    <div class="revbar-col">
+      <div class="revbar-value">{% if r.total %}{{ "{:,.0f}".format(r.total).replace(",", " ") }}{% endif %}</div>
+      <div class="revbar" style="--h: {{ (r.total / rev_max * 100) if rev_max else 0 }}%"></div>
+      <div class="revbar-label">{{ r.label }}</div>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}

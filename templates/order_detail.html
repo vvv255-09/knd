@@ -1,0 +1,165 @@
+{% extends "base.html" %}
+{% block title %}{{ order.client }} — заказ{% endblock %}
+
+{% set status_class = {"Думает": "status-think", "В работе": "status-work", "Процесс": "status-proc", "Завершён": "status-done", "Отказ": "status-cancel"} %}
+
+{% block content %}
+<div class="page-head page-head-row">
+  <div>
+    <a href="{{ url_for('orders') }}" class="back">← к заказам</a>
+    <h1>{{ order.client }}</h1>
+    <span class="status {{ status_class.get(order.status, '') }}">{{ order.status }}</span>
+  </div>
+  <div class="head-actions">
+    <a href="{{ url_for('edit_order', order_id=order.id) }}" class="btn btn-primary">Редактировать</a>
+    {% if order.pending_delete and not is_admin %}
+      <span class="pending-tag">⏳ удаление запрошено</span>
+    {% elif not order.pending_delete %}
+      {% set confirm_msg = ('Удалить заказ «' ~ order.client ~ '»? Техкарта тоже сотрётся.') if is_admin else 'Отправить запрос на удаление администратору?' %}
+      <form method="post" action="{{ url_for('delete_order', order_id=order.id) }}"
+            onsubmit="return confirm('{{ confirm_msg }}');">
+        <button type="submit" class="btn btn-ghost">{{ 'Удалить' if is_admin else 'Запросить удаление' }}</button>
+      </form>
+    {% endif %}
+  </div>
+</div>
+
+{% if order.pending_delete %}
+<section class="card pending-card">
+  {% if is_admin %}
+    <div class="pending-text">Сотрудник <b>{{ order.pending_delete }}</b> просит удалить этот заказ.</div>
+    <div class="pending-actions">
+      <form method="post" action="{{ url_for('confirm_delete', order_id=order.id) }}"
+            onsubmit="return confirm('Точно удалить заказ «{{ order.client }}»?');">
+        <button class="btn btn-primary">Подтвердить удаление</button>
+      </form>
+      <form method="post" action="{{ url_for('cancel_delete', order_id=order.id) }}">
+        <button class="btn btn-soft">Отклонить</button>
+      </form>
+    </div>
+  {% else %}
+    <div class="pending-text">Удаление этого заказа ожидает подтверждения администратора.</div>
+    <form method="post" action="{{ url_for('cancel_delete', order_id=order.id) }}">
+      <button class="btn btn-soft">Отозвать запрос</button>
+    </form>
+  {% endif %}
+</section>
+{% endif %}
+
+<div class="dash-cols">
+  <section class="card">
+    <h2>Заказ</h2>
+    <dl class="kv">
+      <dt>Телефон</dt><dd>{% if order.phone %}<a href="tel:{{ order.phone }}">{{ order.phone }}</a>{% else %}—{% endif %}</dd>
+      <dt>Дата свадьбы</dt><dd>{{ order.wedding_date or "—" }}</dd>
+      <dt>Ресторан</dt><dd>{{ order.venue or "—" }}</dd>
+      <dt>Бюджет</dt><dd>{% if order.budget %}{{ "{:,.0f}".format(order.budget).replace(",", " ") }} с{% else %}—{% endif %}</dd>
+      <dt>Уплачено</dt><dd>{% if order.paid %}{{ "{:,.0f}".format(order.paid).replace(",", " ") }} с{% else %}—{% endif %}</dd>
+      <dt>К доплате</dt><dd class="{{ 'due' if order.balance > 0 else '' }}">{% if order.balance %}{{ "{:,.0f}".format(order.balance).replace(",", " ") }} с{% else %}—{% endif %}</dd>
+      <dt>Источник</dt><dd>{{ order.source or "—" }}</dd>
+      <dt>Комментарий</dt><dd>{{ order.comment or "—" }}</dd>
+    </dl>
+
+    <form method="post" action="{{ url_for('change_status', order_id=order.id) }}" class="status-form">
+      <select name="status">
+        {% for s in statuses %}<option value="{{ s }}" {{ 'selected' if s == order.status }}>{{ s }}</option>{% endfor %}
+      </select>
+      <button type="submit" class="btn btn-soft">Сменить статус</button>
+    </form>
+  </section>
+
+  <section class="card">
+    <h2>Техническая карта торта</h2>
+    {% if spec %}
+    <dl class="kv">
+      <dt>Дизайн</dt><dd>{{ spec.design or "—" }}</dd>
+      <dt>Начинка</dt><dd>{{ spec.filling or "—" }}</dd>
+      <dt>Вес</dt><dd>{{ spec.weight or "—" }}</dd>
+      <dt>Ярусы</dt><dd>{{ spec.tiers or "—" }}</dd>
+      <dt>Цвет</dt><dd>{{ spec.color or "—" }}</dd>
+      <dt>Муляж</dt><dd>{{ spec.dummy or "—" }}</dd>
+      <dt>Комментарий</dt><dd>{{ spec.comment or "—" }}</dd>
+    </dl>
+    {% else %}
+    <p class="muted">Техкарта ещё не заполнена. Жми «Редактировать», чтобы добавить дизайн, начинку, вес и муляж.</p>
+    {% endif %}
+  </section>
+</div>
+
+<section class="card">
+  <div class="photos-head">
+    <h2>Платежи{% if payments %} <span class="muted-inline">— уплачено {{ "{:,.0f}".format(order.paid).replace(",", " ") }} с{% endif %}</span></h2>
+    <form method="post" action="{{ url_for('add_payment', order_id=order.id) }}" class="pay-form">
+      <input type="text" name="amount" inputmode="decimal" placeholder="сумма" required class="pay-amount">
+      <input type="date" name="pay_date" class="pay-date">
+      <input type="text" name="comment" placeholder="комментарий" class="pay-comment">
+      <button type="submit" class="btn btn-soft">Добавить</button>
+    </form>
+  </div>
+
+  {% if payments %}
+  <table class="clients">
+    <thead><tr><th>Дата</th><th>Сумма</th><th>Комментарий</th><th></th></tr></thead>
+    <tbody>
+      {% for p in payments %}
+      <tr>
+        <td class="muted nowrap">{{ p.pay_date }}</td>
+        <td class="amount nowrap">{{ "{:,.0f}".format(p.amount).replace(",", " ") }} с</td>
+        <td class="muted">{{ p.comment or "—" }}</td>
+        <td>
+          <form method="post" action="{{ url_for('delete_payment', payment_id=p.id) }}"
+                onsubmit="return confirm('Удалить этот платёж?');">
+            <button type="submit" class="btn btn-ghost" title="Удалить">✕</button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+      <tr class="pay-total">
+        <td><b>Итого</b></td>
+        <td class="amount nowrap"><b>{{ "{:,.0f}".format(order.paid).replace(",", " ") }} с</b></td>
+        <td colspan="2" class="{{ 'due' if order.balance > 0 else 'muted' }}">
+          {% if order.balance > 0 %}остаток {{ "{:,.0f}".format(order.balance).replace(",", " ") }} с
+          {% elif order.budget %}оплачено полностью{% endif %}
+        </td>
+      </tr>
+    </tbody>
+  </table>
+  {% else %}
+  <p class="muted">Платежей пока нет. Добавь первый взнос выше — остаток посчитается сам.</p>
+  {% endif %}
+</section>
+
+<section class="card">
+  <div class="photos-head">
+    <h2>Фото заказа{% if photos %} <span class="muted-inline">— {{ photos|length }} шт.</span>{% endif %}</h2>
+    <form method="post" action="{{ url_for('upload_photos', order_id=order.id) }}"
+          enctype="multipart/form-data" class="upload-form">
+      <input type="file" name="photos" multiple accept="*/*" class="file-input">
+      <button type="submit" class="btn btn-soft">Загрузить</button>
+    </form>
+  </div>
+
+  {% if photos %}
+  <div class="photo-grid">
+    {% for p in photos %}
+    {% set ext = (p.original_name or p.filename).rsplit('.', 1)[-1] | lower %}
+    <figure class="photo-item">
+      {% if ext in ['jpg','jpeg','png','gif','webp','bmp','heic','heif','svg'] %}
+      <a href="{{ url_for('uploaded_file', filename=p.filename) }}" target="_blank">
+        <img src="{{ url_for('uploaded_file', filename=p.filename) }}" alt="{{ p.original_name }}" loading="lazy">
+      </a>
+      {% else %}
+      <a href="{{ url_for('uploaded_file', filename=p.filename) }}" target="_blank" class="photo-file">📄 {{ p.original_name or p.filename }}</a>
+      {% endif %}
+      <form method="post" action="{{ url_for('delete_photo', photo_id=p.id) }}"
+            onsubmit="return confirm('Удалить это фото?');" class="photo-del">
+        <button type="submit" title="Удалить">✕</button>
+      </form>
+    </figure>
+    {% endfor %}
+  </div>
+  {% else %}
+  <p class="muted">Фото пока нет. Выбери файлы выше — можно сразу несколько, любого формата.</p>
+  {% endif %}
+</section>
+{% endblock %}

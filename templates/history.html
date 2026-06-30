@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}История — Кондитерская{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <h1>История розыгрышей</h1>
+  <p class="muted">Протокол — что показать клиентам, что всё честно</p>
+</div>
+
+{% if rows %}
+<section class="card">
+  <table class="clients">
+    <thead>
+      <tr><th>Дата</th><th>Розыгрыш</th><th>Приз</th><th>Победитель</th></tr>
+    </thead>
+    <tbody>
+      {% for r in rows %}
+      <tr>
+        <td class="muted">{{ r.held_at }}</td>
+        <td class="name">{{ r.title }}</td>
+        <td class="muted">{{ r.prize or "—" }}</td>
+        <td class="winner-cell">{{ r.winner or "—" }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% else %}
+<section class="card empty">
+  Розыгрышей ещё не было. Проведи первый на вкладке «Розыгрыш».
+</section>
+{% endif %}
+{% endblock %}

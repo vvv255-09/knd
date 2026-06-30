@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block title %}Зарплата — Saltanat{% endblock %}
+
+{% set kind_class = {"Аванс": "status-work", "Зарплата": "status-proc", "Премия": "status-done", "Штраф": "status-think", "Прочее": ""} %}
+
+{% block content %}
+<div class="page-head">
+  <h1>Зарплата</h1>
+  <p class="muted">Учёт выплат сотрудникам — авансы, премии, штрафы</p>
+</div>
+
+<section class="stats">
+  <div class="stat">
+    <div class="stat-num">{{ "{:,.0f}".format(total).replace(",", " ") }} <span class="cur">с</span></div>
+    <div class="stat-label">всего выплачено</div>
+  </div>
+  {% for p in by_person[:3] %}
+  <div class="stat">
+    <div class="stat-num">{{ "{:,.0f}".format(p.total).replace(",", " ") }} <span class="cur">с</span></div>
+    <div class="stat-label">{{ p.person }}</div>
+  </div>
+  {% endfor %}
+</section>
+
+<section class="card add-card">
+  <h2>Новая выплата</h2>
+  <form method="post" action="{{ url_for('add_payroll') }}">
+    <div class="row-form">
+      <label>Сотрудник<input type="text" name="person" placeholder="Эрлан" required></label>
+      <label>Тип
+        <select name="kind">
+          {% for k in kinds %}<option value="{{ k }}">{{ k }}</option>{% endfor %}
+        </select>
+      </label>
+      <label>Сумма, с<input type="text" name="amount" inputmode="decimal" required></label>
+      <label>Дата<input type="date" name="pay_date"></label>
+      <button type="submit" class="btn btn-primary">Добавить</button>
+    </div>
+    <label class="full-comment">Комментарий<input type="text" name="comment" placeholder="за июнь, по желанию"></label>
+  </form>
+</section>
+
+{% if entries %}
+<section class="card">
+  <table class="clients">
+    <thead>
+      <tr><th>Дата</th><th>Сотрудник</th><th>Тип</th><th>Сумма</th><th>Комментарий</th><th></th></tr>
+    </thead>
+    <tbody>
+      {% for e in entries %}
+      <tr>
+        <td class="muted">{{ e.pay_date }}</td>
+        <td class="name">{{ e.person }}</td>
+        <td><span class="status {{ kind_class.get(e.kind, '') }}">{{ e.kind }}</span></td>
+        <td class="amount">{{ "{:,.0f}".format(e.amount).replace(",", " ") }} с</td>
+        <td class="muted">{{ e.comment or "—" }}</td>
+        <td>
+          <form method="post" action="{{ url_for('remove_payroll', entry_id=e.id) }}"
+                onsubmit="return confirm('Удалить запись?');">
+            <button type="submit" class="btn btn-ghost" title="Удалить">✕</button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% else %}
+<section class="card empty">Записей пока нет. Добавь первую выплату сверху.</section>
+{% endif %}
+{% endblock %}

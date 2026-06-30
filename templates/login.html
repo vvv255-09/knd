@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Вход — Saltanat{% endblock %}
+
+{% block content %}
+<div class="auth-wrap">
+  <section class="card auth-card">
+    <h1 class="auth-title">Вход</h1>
+    {% if first_run %}
+    <p class="muted auth-hint">Первый запуск — сначала <a href="{{ url_for('register') }}" class="link-accent">создай аккаунт</a>.</p>
+    {% endif %}
+    <form method="post" class="auth-form">
+      <label>Логин<input type="text" name="username" autofocus required></label>
+      <label>Пароль<input type="password" name="password" required></label>
+      <button type="submit" class="btn btn-primary btn-big">Войти</button>
+    </form>
+  </section>
+</div>
+{% endblock %}

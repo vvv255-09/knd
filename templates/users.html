@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}Пользователи — Saltanat{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <h1>Пользователи</h1>
+  <p class="muted">Доступ к приложению — только администратор может управлять</p>
+</div>
+
+<section class="card add-card">
+  <h2>Новый сотрудник</h2>
+  <form method="post" action="{{ url_for('add_user') }}" class="row-form">
+    <label>Логин<input type="text" name="username" required></label>
+    <label>Пароль<input type="password" name="password" required></label>
+    <label>Роль
+      <select name="role">
+        <option value="employee">Сотрудник</option>
+        <option value="admin">Администратор</option>
+      </select>
+    </label>
+    <button type="submit" class="btn btn-primary">Добавить</button>
+  </form>
+</section>
+
+<section class="card">
+  <table class="clients">
+    <thead>
+      <tr><th>Логин</th><th>Роль</th><th>Создан</th><th></th></tr>
+    </thead>
+    <tbody>
+      {% for u in users %}
+      <tr>
+        <td class="name">{{ u.username }}{% if u.username == current_user %} <span class="you-tag">это вы</span>{% endif %}</td>
+        <td><span class="status {{ 'status-done' if u.role == 'admin' else 'status-work' }}">{{ 'Администратор' if u.role == 'admin' else 'Сотрудник' }}</span></td>
+        <td class="muted">{{ u.created_at }}</td>
+        <td>
+          {% if u.username != current_user %}
+          <form method="post" action="{{ url_for('remove_user', user_id=u.id) }}"
+                onsubmit="return confirm('Удалить пользователя «{{ u.username }}»?');">
+            <button type="submit" class="btn btn-ghost" title="Удалить">✕</button>
+          </form>
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endblock %}
